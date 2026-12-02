@@ -273,14 +273,15 @@ static void usage(const char *progname)
         "  -s       Output raw data do stdout\n"
         "  -o PATH  Output path (path to .wav)\n"
         "  -w PATH  Datafile path\n"
-        "  -p NUM   Polyphony (1-%i)\n"
+        "  -p NUM   Polyphony (1-%i [default=%i])\n"
         "  -g       PSG mode\n"
 #ifdef MULTI_THREAD
-        "  -t NUM   Number of rendering threads\n"
+        "  -t NUM   Number of rendering threads (1-... [default=2])\n"
 #endif
         "  -h       Help\n",
         basename,
         progname,
+        MAX_POLYPHONY,
         MAX_POLYPHONY
     );
     exit(1);

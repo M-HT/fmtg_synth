@@ -899,15 +899,16 @@ static void usage(const char *progname)
         "%s - FMTG Synth\n"
         "Usage: %s [OPTIONS]...\n"
         "  -w PATH  Datafile path\n"
-        "  -p NUM   Polyphony (1-%i)\n"
+        "  -p NUM   Polyphony (1-%i [default=%i])\n"
         "  -g       PSG mode\n"
 #ifdef MULTI_THREAD
-        "  -t NUM   Number of rendering threads\n"
+        "  -t NUM   Number of rendering threads (1-... [default=2])\n"
 #endif
         "  -d       Daemonize\n"
         "  -h       Help\n",
         basename,
         progname,
+        MAX_POLYPHONY,
         MAX_POLYPHONY
     );
     exit(1);
