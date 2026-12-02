@@ -1,0 +1,77 @@
+#
+# use `make NO_UNICODE=1` to build ANSI version
+#
+
+#
+# use `make SINGLE_THREAD=1` to build version with single threaded renderer
+# use `make USE_AVX2=1` to build version with AVX2 instructions
+# use `make USE_SSE41=1` to build version with SSE4.1 instructions
+# use `make USE_SSE2=1` to build version with SSE2 instructions
+#
+
+all: fmtg_winmidi.exe
+
+CFLAGS = -c -O3 -Wall
+LDFLAGS = -lwinmm -lgdi32 -lole32 -lshell32 -luser32
+
+ifndef NO_UNICODE
+	CFLAGS += -municode
+	LDFLAGS += -municode
+endif
+
+ifndef SINGLE_THREAD
+	CFLAGS += -DMULTI_THREAD
+endif
+
+CXXLAGS = $(CFLAGS)
+CXXLAGS += -x c++ -Wno-multichar -include ../compat.h -I../../FM-tone-generator
+
+ifdef USE_AVX2
+	CXXLAGS += -mavx2
+endif
+ifdef USE_SSE41
+	CXXLAGS += -msse4.1
+endif
+ifdef USE_SSE2
+	CXXLAGS += -msse2
+endif
+
+common_object_files := Channel8.o ChannelManager.o Operator8.o FMMidi.o
+winmidi_object_files := fmtg_winmidi.o
+
+ifeq (x$(CC)y$(MSYSTEM)z, xccyCLANG64z)
+CC = clang
+CXX = clang++
+else ifeq (x$(CC)y$(MSYSTEM)z, xccyCLANGARM64z)
+CC = clang
+CXX = clang++
+else ifeq ($(CC), cc)
+CC = gcc
+CXX = g++
+endif
+
+Channel8.o: ../../FM-tone-generator/Channel8.mm ../compat.h ../../FM-tone-generator/Channel8.h ../../FM-tone-generator/Operator8.h ../../FM-tone-generator/types.h
+	$(CXX) $(CXXLAGS) -DTARGET_OS_IPHONE=0 -include ../Channel8-platform.h -Wno-parentheses -flax-vector-conversions ../../FM-tone-generator/Channel8.mm -o $@
+
+ChannelManager.o: ../../FM-tone-generator/ChannelManager.mm ../compat.h ../../FM-tone-generator/ChannelManager.h ../../FM-tone-generator/Channel8.h ../../FM-tone-generator/Operator8.h ../../FM-tone-generator/types.h
+	$(CXX) $(CXXLAGS) ../../FM-tone-generator/ChannelManager.mm -o $@
+
+Operator8.o: ../../FM-tone-generator/Operator8.mm ../compat.h ../../FM-tone-generator/Operator8.h ../../FM-tone-generator/types.h
+	$(CXX) $(CXXLAGS) ../../FM-tone-generator/Operator8.mm -o $@
+
+FMMidi.o: ../FMMidi.cc ../compat.h ../FMMidi.h ../../FM-tone-generator/ChannelManager.h ../../FM-tone-generator/Channel8.h ../../FM-tone-generator/Operator8.h ../../FM-tone-generator/types.h
+	$(CXX) $(CXXLAGS) ../FMMidi.cc -o $@
+
+fmtg_winmidi.o: fmtg_winmidi.c windows-wasapi.h ../FMMidi.h
+	$(CC) $(CFLAGS) fmtg_winmidi.c -I.. -o $@
+
+fmtg_winmidi.exe: $(common_object_files) $(winmidi_object_files)
+	$(CXX) -s -static-libgcc -static-libstdc++ -o fmtg_winmidi.exe $(common_object_files) $(winmidi_object_files) $(LDFLAGS)
+
+.PHONY: clean
+clean:
+ifdef MSYSTEM
+	rm -f fmtg_winmidi.exe $(common_object_files) $(winmidi_object_files)
+else
+	del fmtg_winmidi.exe $(subst /,\,$(common_object_files)) $(subst /,\,$(winmidi_object_files))
+endif
